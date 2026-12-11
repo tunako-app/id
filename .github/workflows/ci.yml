@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The platform repository gives the shared services (PostgreSQL, NATS, OpenFGA) and the OpenFGA model
+      # the tests use, exactly as `npm run stack:services && npm run seed` do on a developer's machine.
+      - uses: actions/checkout@v4
+        with:
+          repository: tunako-app/platform
+          path: platform
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx biome ci .
+      - name: Shared services
+        working-directory: platform
+        run: |
+          npm ci
+          npm run stack:services
+          npm run seed
+      - run: npm test
+      - if: failure()
+        run: docker compose -f platform/stack/compose.yaml logs --no-color
+      - if: always()
+        working-directory: platform
+        run: npm run stack:down
