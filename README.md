@@ -36,7 +36,7 @@ You need Node 22.22+ or 24.15+, Docker, and the [platform](https://github.com/tu
 # the shared services: PostgreSQL :5132, NATS :5122, OpenFGA :5180
 cd ../platform && npm ci && npm run stack:services && npm run seed && cd ../id
 
-npm install --install-links   # the @tunako/* packages are linked from ../platform until they are on npm
+npm install
 npm run build
 ID_ADMIN_EMAIL=you@example.org ID_ADMIN_NAME="Your Name" npm run bootstrap-admin   # prints a link to create your passkey
 ID_SEED_DEMO=1 npm run seed                                                         # optional: alice, bob, carol
