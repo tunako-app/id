@@ -44,7 +44,7 @@ export function Profile() {
   const save = (e: FormEvent) => {
     e.preventDefault();
     run(async () => {
-      await api.send('PATCH', `/api/users/${u.id}`, { name });
+      await api.patch(`/api/users/${u.id}`, { name });
       await qc.invalidateQueries({ queryKey: ['me'] });
       setName(null);
     });
@@ -144,7 +144,7 @@ export function Locale() {
   const save = (e: FormEvent) => {
     e.preventDefault();
     run(async () => {
-      await api.send('PATCH', `/api/users/${me.data?.id}`, {
+      await api.patch(`/api/users/${me.data?.id}`, {
         locale: locale ?? me.data?.locale,
         timezone: tz ?? me.data?.timezone,
       });
@@ -250,19 +250,18 @@ export function Security() {
   const [fresh, setFresh] = useState<string[] | null>(null);
   const refresh = () => qc.invalidateQueries();
   const rename = useMutation({
-    mutationFn: ({ id, name }: { id: string; name: string }) =>
-      api.send('PATCH', `/api/me/passkeys/${id}`, { name }),
+    mutationFn: ({ id, name }: { id: string; name: string }) => api.patch(`/api/me/passkeys/${id}`, { name }),
     onSuccess: refresh,
   });
 
   const addPasskey = () =>
     run(async () => {
-      const b = await api.send<{
+      const b = await api.post<{
         registrationId: string;
         options: Parameters<typeof startRegistration>[0]['optionsJSON'];
-      }>('POST', '/api/me/passkeys/registration');
+      }>('/api/me/passkeys/registration');
       const credential = await startRegistration({ optionsJSON: b.options });
-      await api.send('POST', '/api/me/passkeys', {
+      await api.post('/api/me/passkeys', {
         registrationId: b.registrationId,
         credential,
         name: `Passkey ${(passkeys.data?.length ?? 0) + 1}`,
@@ -327,7 +326,7 @@ export function Security() {
                   onClick={() =>
                     ask(`Retirer « ${p.name} » ?`) &&
                     run(async () => {
-                      await api.send('DELETE', `/api/me/passkeys/${p.id}`);
+                      await api.del(`/api/me/passkeys/${p.id}`);
                       await refresh();
                     })
                   }
@@ -378,7 +377,7 @@ export function Security() {
                   onClick={() =>
                     ask('Retirer le TOTP retire aussi le repli par mot de passe. Continuer ?') &&
                     run(async () => {
-                      await api.send('DELETE', '/api/me/totp');
+                      await api.del('/api/me/totp');
                       await refresh();
                     })
                   }
@@ -408,7 +407,7 @@ export function Security() {
               className="id-btn"
               onClick={() =>
                 run(async () => {
-                  setFresh((await api.send<{ codes: string[] }>('POST', '/api/me/recovery-codes')).codes);
+                  setFresh((await api.post<{ codes: string[] }>('/api/me/recovery-codes')).codes);
                   setDialog('codes');
                   await refresh();
                 })
@@ -430,7 +429,7 @@ export function Security() {
             className="id-btn"
             onClick={() =>
               run(async () => {
-                await api.send('POST', '/api/me/sessions/revoke-others');
+                await api.post('/api/me/sessions/revoke-others');
                 await refresh();
               })
             }
@@ -442,7 +441,7 @@ export function Security() {
           sessions={sessions.data ?? []}
           onRevoke={(id) =>
             run(async () => {
-              await api.send('DELETE', `/api/me/sessions/${id}`);
+              await api.del(`/api/me/sessions/${id}`);
               await refresh();
             })
           }
@@ -507,7 +506,7 @@ function PasswordDialog({
   const submit = (e: FormEvent) => {
     e.preventDefault();
     run(async () => {
-      await api.send('PUT', '/api/me/password', { currentPassword: current || undefined, newPassword: next });
+      await api.put('/api/me/password', { currentPassword: current || undefined, newPassword: next });
       setCurrent('');
       setNext('');
       onDone();
@@ -555,11 +554,11 @@ function TotpDialog({ open, onClose, onDone }: { open: boolean; onClose: () => v
   const [setup, setSetup] = useState<{ secret: string; otpauthUrl: string } | null>(null);
   const [code, setCode] = useState('');
   const { error, run } = useAction();
-  const start = () => run(async () => setSetup(await api.send('POST', '/api/me/totp')));
+  const start = () => run(async () => setSetup(await api.post('/api/me/totp')));
   const confirm = (e: FormEvent) => {
     e.preventDefault();
     run(async () => {
-      await api.send('POST', '/api/me/totp/confirm', { code });
+      await api.post('/api/me/totp/confirm', { code });
       setSetup(null);
       setCode('');
       onDone();

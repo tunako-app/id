@@ -1,5 +1,6 @@
 import { startAuthentication } from '@simplewebauthn/browser';
 import { useQuery } from '@tanstack/react-query';
+import { AppMark } from '@tunako/react';
 import { type FormEvent, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import { messageOf, pub } from './api';
@@ -102,7 +103,7 @@ export function SignIn() {
           <h2>Bienvenue. Connectez-vous pour retrouver vos applis.</h2>
         </div>
         <div className="id-sign__powered">
-          <img src="/mark.svg" alt="" width="24" height="24" />
+          <AppMark app="id" size={24} />
           Compte Tunako ID
         </div>
       </div>

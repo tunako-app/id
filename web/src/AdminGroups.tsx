@@ -1,5 +1,5 @@
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useConfig } from '@tunako/react';
+import { AppMark, useConfig } from '@tunako/react';
 import { type FormEvent, useState } from 'react';
 import { Link } from 'react-router';
 import { useTeams, useUsers } from './AdminUsers';
@@ -35,7 +35,7 @@ export function Groups() {
     e.preventDefault();
     setError(null);
     try {
-      const t = await api.send<{ id: string }>('POST', '/api/teams', { name });
+      const t = await api.post<{ id: string }>('/api/teams', { name });
       await qc.invalidateQueries({ queryKey: ['teams'] });
       setSelected(t.id);
       setName('');
@@ -90,7 +90,15 @@ export function Groups() {
                         {t.origin === 'people' ? 'Automatique' : 'Manuel'}
                       </span>
                     </td>
-                    <td data-label="Origine">{t.origin === 'people' ? 'People' : 'Créé à la main'}</td>
+                    <td data-label="Origine">
+                      {t.origin === 'people' ? (
+                        <>
+                          <AppMark app="people" size={16} /> People
+                        </>
+                      ) : (
+                        'Créé à la main'
+                      )}
+                    </td>
                     <td data-label="Membres">{t.memberCount}</td>
                     <td data-label="Applis ouvertes">
                       {[...new Set((rolesOf.get(t.id) ?? []).map((r) => r.app))].join(', ') || '—'}
@@ -245,8 +253,7 @@ function GroupDetail({
               className="id-btn id-btn--primary"
               onClick={() =>
                 run(async () => {
-                  await api.send(
-                    'PUT',
+                  await api.put(
                     `/api/teams/${team.id}/app-roles`,
                     draft.filter((d) => d.role.trim()),
                   );
@@ -289,7 +296,7 @@ function GroupDetail({
                 type="button"
                 className="id-btn"
                 aria-label={`Retirer ${m.name}`}
-                onClick={() => run(() => api.send('DELETE', `/api/teams/${team.id}/members/${m.id}`))}
+                onClick={() => run(() => api.del(`/api/teams/${team.id}/members/${m.id}`))}
               >
                 Retirer
               </button>
@@ -302,7 +309,7 @@ function GroupDetail({
           className="id-row"
           onSubmit={(e) => {
             e.preventDefault();
-            if (add) run(() => api.send('PUT', `/api/teams/${team.id}/members/${add}`));
+            if (add) run(() => api.put(`/api/teams/${team.id}/members/${add}`));
             setAdd('');
           }}
         >
@@ -340,7 +347,7 @@ function GroupDetail({
               className="id-btn"
               onClick={() => {
                 const n = window.prompt('Nouveau nom', team.name);
-                if (n) run(() => api.send('PATCH', `/api/teams/${team.id}`, { name: n }));
+                if (n) run(() => api.patch(`/api/teams/${team.id}`, { name: n }));
               }}
             >
               Renommer
@@ -351,7 +358,7 @@ function GroupDetail({
               onClick={() =>
                 ask("Supprimer ce groupe ? Les partages donnés au groupe cessent de s'appliquer.") &&
                 run(async () => {
-                  await api.send('DELETE', `/api/teams/${team.id}`);
+                  await api.del(`/api/teams/${team.id}`);
                   onDeleted();
                 })
               }
@@ -361,7 +368,7 @@ function GroupDetail({
           </>
         ) : peopleUrl && team.peopleTeamUrn ? (
           <a className="id-btn" href={`${peopleUrl}/r/${team.peopleTeamUrn}`}>
-            Ouvrir l'équipe dans People
+            <AppMark app="people" size={16} /> Ouvrir l'équipe dans People
           </a>
         ) : null}
       </div>

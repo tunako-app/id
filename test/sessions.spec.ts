@@ -206,9 +206,16 @@ describe('country policy and alerts', () => {
     // The To do list offers the suspend button.
     const todo = await t.get<{
       count: number;
-      items: Array<{ urn: string; actions: Array<{ id: string; path: string; body?: unknown }> }>;
+      items: Array<{
+        urn: string;
+        title: string;
+        actions: Array<{ id: string; label: string; path: string; body?: unknown }>;
+      }>;
     }>(admin.token, '/api/todo');
     const item = todo.body.items.find((i) => i.urn.endsWith(`:${p.user.id}`));
+    // Home shows these in its "À faire": French.
+    expect(item?.title).toMatch(/^Connexion depuis un pays inhabituel/);
+    expect(item?.actions.map((x) => x.label)).toEqual(['Suspendre le compte', 'Ignorer']);
     expect(item?.actions.find((x) => x.id === 'suspend')).toMatchObject({
       path: `/api/users/${p.user.id}/disable`,
       body: { reason: 'suspended' },

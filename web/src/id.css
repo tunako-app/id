@@ -383,7 +383,11 @@ h2.id-h2 {
   font-weight: 700;
   padding-bottom: 10px;
 }
+.id-sections__name .tk-mark {
+  flex-shrink: 0;
+}
 .id-sections a {
+  white-space: nowrap;
   padding: 8px 12px 10px;
   text-decoration: none;
   color: var(--ink-2);

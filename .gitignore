@@ -4,3 +4,6 @@ web/dist
 *.log
 .env
 .demo-credentials.json
+
+# copied from @tunako/ui by web/vite.config.mts
+web/public/id-icon.svg

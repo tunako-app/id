@@ -1,4 +1,5 @@
 import { startRegistration } from '@simplewebauthn/browser';
+import { AppMark } from '@tunako/react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { messageOf, pub } from './api';
@@ -97,7 +98,7 @@ export function Welcome() {
   return (
     <div className="id-wizard">
       <header className="id-wizard__head">
-        <img src="/mark.svg" alt="" width="28" height="28" />
+        <AppMark app="id" size={28} />
         <strong>Tunako</strong>
         <span className="id-muted">{session?.name ?? ''}</span>
       </header>

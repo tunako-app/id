@@ -101,7 +101,7 @@ export class AdminController {
       const urn = this.users.urn(a.userId);
       const suspend = {
         id: 'suspend',
-        label: 'Suspend the account',
+        label: 'Suspendre le compte',
         method: 'POST' as const,
         path: `/api/users/${a.userId}/disable`,
         body: { reason: 'suspended' },
@@ -109,17 +109,17 @@ export class AdminController {
       };
       const dismiss = {
         id: 'dismiss',
-        label: 'Dismiss',
+        label: 'Ignorer',
         method: 'POST' as const,
         path: `/api/security/alerts/${encodeURIComponent(a.id)}/dismiss`,
         style: 'neutral' as const,
       };
       const titles: Record<string, string> = {
-        'unusual-country': `Sign-in from an unusual country for ${who}${a.detail.country ? ` (${a.detail.country})` : ''}`,
-        'repeated-failures': `Repeated failed sign-ins for ${who}`,
-        'account-to-disable': `${who} says a change was not theirs: check the account`,
-        'no-second-device': `${who} has one passkey only`,
-        'guest-expiring': `The account of ${who} ends soon`,
+        'unusual-country': `Connexion depuis un pays inhabituel pour ${who}${a.detail.country ? ` (${a.detail.country})` : ''}`,
+        'repeated-failures': `Échecs de connexion répétés pour ${who}`,
+        'account-to-disable': `${who} dit ne pas être à l'origine d'un changement : vérifier le compte`,
+        'no-second-device': `${who} n'a qu'une seule clé d'accès`,
+        'guest-expiring': `Le compte de ${who} se termine bientôt`,
       };
       const actions =
         a.kind === 'no-second-device' || a.kind === 'guest-expiring' ? [dismiss] : [suspend, dismiss];

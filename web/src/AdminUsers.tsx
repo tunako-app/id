@@ -185,8 +185,7 @@ function ManualDialog({
     e.preventDefault();
     setError(null);
     try {
-      await api.send(
-        'POST',
+      await api.post(
         '/api/users',
         kind === 'admin' ? { kind, name, email } : { kind, name, ownerId: owner || admins[0]?.id },
       );
@@ -290,7 +289,7 @@ export function UserDetail() {
             <button
               type="button"
               className="id-btn"
-              onClick={() => run(() => api.send('POST', `/api/users/${u.id}/enable`))}
+              onClick={() => run(() => api.post(`/api/users/${u.id}/enable`))}
             >
               Réactiver
             </button>
@@ -299,9 +298,7 @@ export function UserDetail() {
               <button
                 type="button"
                 className="id-btn"
-                onClick={() =>
-                  run(() => api.send('POST', `/api/users/${u.id}/disable`, { reason: 'suspended' }))
-                }
+                onClick={() => run(() => api.post(`/api/users/${u.id}/disable`, { reason: 'suspended' }))}
               >
                 Suspendre le compte
               </button>
@@ -310,7 +307,7 @@ export function UserDetail() {
                 className="id-btn"
                 onClick={() =>
                   ask('Désactiver ce compte ?') &&
-                  run(() => api.send('POST', `/api/users/${u.id}/disable`, { reason: 'admin' }))
+                  run(() => api.post(`/api/users/${u.id}/disable`, { reason: 'admin' }))
                 }
               >
                 Désactiver
@@ -323,7 +320,7 @@ export function UserDetail() {
             onClick={() =>
               ask(
                 'Déclarer ce compte compromis ? Les sessions et les passkeys sont révoquées tout de suite.',
-              ) && run(() => api.send('POST', `/api/users/${u.id}/compromised`))
+              ) && run(() => api.post(`/api/users/${u.id}/compromised`))
             }
           >
             Compte compromis
@@ -348,7 +345,7 @@ export function UserDetail() {
               onSubmit={(e) => {
                 e.preventDefault();
                 run(() =>
-                  api.send('PUT', `/api/users/${u.id}/aliases`, {
+                  api.put(`/api/users/${u.id}/aliases`, {
                     aliases: (aliases ?? u.aliases.join(','))
                       .split(',')
                       .map((s) => s.trim())
@@ -385,7 +382,7 @@ export function UserDetail() {
                 className="id-btn"
                 onClick={() =>
                   run(() =>
-                    api.send('PATCH', `/api/users/${u.id}`, {
+                    api.patch(`/api/users/${u.id}`, {
                       role: u.role === 'admin' ? 'member' : 'admin',
                     }),
                   )
@@ -423,7 +420,7 @@ export function UserDetail() {
                     const d = window.prompt('Nouvelle date de fin (AAAA-MM-JJ)', '');
                     if (d)
                       run(() =>
-                        api.send('POST', `/api/users/${u.id}/extend`, {
+                        api.post(`/api/users/${u.id}/extend`, {
                           expiresAt: new Date(`${d}T23:59:59Z`).toISOString(),
                         }),
                       );
@@ -446,7 +443,7 @@ export function UserDetail() {
             className="id-row"
             onSubmit={(e) => {
               e.preventDefault();
-              if (addTo) run(() => api.send('PUT', `/api/teams/${addTo}/members/${u.id}`));
+              if (addTo) run(() => api.put(`/api/teams/${addTo}/members/${u.id}`));
               setAddTo('');
             }}
           >
@@ -484,7 +481,7 @@ export function UserDetail() {
                   <button
                     type="button"
                     className="id-btn"
-                    onClick={() => run(() => api.send('DELETE', `/api/teams/${tid}/members/${u.id}`))}
+                    onClick={() => run(() => api.del(`/api/teams/${tid}/members/${u.id}`))}
                   >
                     Retirer
                   </button>
@@ -527,7 +524,7 @@ export function UserDetail() {
             onClick={() =>
               ask(
                 'Révoquer toutes les passkeys et envoyer un lien de ré-enrôlement valable une heure ? Vérifiez la personne hors ligne avant.',
-              ) && run(() => api.send('POST', `/api/users/${u.id}/passkeys/reset`))
+              ) && run(() => api.post(`/api/users/${u.id}/passkeys/reset`))
             }
           >
             Réinitialiser les passkeys
@@ -547,7 +544,7 @@ export function UserDetail() {
           <button
             type="button"
             className="id-btn"
-            onClick={() => run(() => api.send('DELETE', `/api/users/${u.id}/sessions`))}
+            onClick={() => run(() => api.del(`/api/users/${u.id}/sessions`))}
           >
             Révoquer toutes
           </button>

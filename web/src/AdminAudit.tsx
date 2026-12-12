@@ -1,4 +1,5 @@
 import { useInfiniteQuery } from '@tanstack/react-query';
+import { AppMark } from '@tunako/react';
 import { useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { useUsers } from './AdminUsers';
@@ -79,7 +80,7 @@ export function Audit() {
             Exporter en JSON
           </button>
           <button type="button" className="id-btn" disabled title="Disponible avec Drive (V2)">
-            Archive mensuelle dans Drive
+            <AppMark app="drive" size={16} /> Archive mensuelle dans Drive
           </button>
         </div>
       </div>

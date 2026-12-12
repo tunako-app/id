@@ -1,12 +1,13 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common';
+import type { AuthUser } from '@tunako/nest';
 import type { Request } from 'express';
-import { decodeJwt } from 'jose';
 import { forbidden } from './common';
 import { Rights } from './rights';
 import { Sessions } from './sessions';
 import { type UserRow, Users } from './users';
 
-type Req = Pick<Request, 'headers'>;
+// The kit's guard has verified the token and put its claims in `req.user`: nothing is decoded by hand here.
+type Req = Request & { user?: AuthUser };
 
 /**
  * Who is calling. The kit's guard has already verified the token's signature, issuer and audience; this
@@ -21,24 +22,20 @@ export class Access {
     private readonly rights: Rights,
   ) {}
 
-  private claims(req: Req) {
-    const header = req.headers.authorization ?? '';
-    return decodeJwt(header.startsWith('Bearer ') ? header.slice(7).trim() : '');
-  }
-
   /** The `sid` of the token: the session of this very request. */
   sid(req: Req): string | undefined {
-    const sid = this.claims(req).sid;
-    return typeof sid === 'string' ? sid : undefined;
+    return req.user?.sid;
   }
 
   async user(req: Req): Promise<UserRow> {
-    const claims = this.claims(req);
+    const claims = req.user;
+    if (!claims) throw new UnauthorizedException('missing bearer token');
     // A step-up token is for the apps: ID's own API wants an ordinary token.
     if (claims.step_up) throw new UnauthorizedException('a step-up token does not open this API');
-    const u = claims.sub ? await this.users.row(claims.sub) : null;
+    const u = await this.users.row(claims.id);
     if (u?.status !== 'active') throw new UnauthorizedException('the account is not active');
-    if (typeof claims.sid === 'string' && !(await this.sessions.live(claims.sid))) {
+    // ID's own check stays: it reads the sessions table, not the guard's event-fed memory.
+    if (claims.sid && !(await this.sessions.live(claims.sid))) {
       throw new UnauthorizedException('the session has ended');
     }
     return u;

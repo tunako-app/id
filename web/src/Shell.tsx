@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { TunakoBar, useUser } from '@tunako/react';
+import { AppMark, TunakoBar, useIsAdmin, useUser } from '@tunako/react';
 import { NavLink, Outlet, useLocation } from 'react-router';
 import { type Me, useIdApi } from './api';
 import { Note } from './ui';
@@ -14,7 +14,7 @@ export function Shell({ section }: { section: 'account' | 'admin' }) {
   const me = useMe();
   const user = useUser();
   const { pathname } = useLocation();
-  const admin = me.data?.role === 'admin';
+  const admin = useIsAdmin();
   const link = (to: string, label: string) => (
     <NavLink to={to} end={to.split('/').length <= 3 && !to.endsWith('users')}>
       {label}
@@ -22,10 +22,17 @@ export function Shell({ section }: { section: 'account' | 'admin' }) {
   );
   return (
     <div className="id-shell">
-      <TunakoBar />
+      {/* ID serves its profile at /account/profile; Home's own routes are the bar's defaults. */}
+      <TunakoBar
+        paths={{ profile: '/account/profile' }}
+        create={[
+          { app: 'id', label: "Nouvelle clé d'accès", href: '/account/security' },
+          ...(admin ? [{ app: 'id' as const, label: 'Nouveau groupe', href: '/admin/groups' }] : []),
+        ]}
+      />
       <nav className="id-sections" aria-label="Sections de ID">
         <span className="id-sections__name">
-          <img src="/mark.svg" alt="" width="26" height="26" />
+          <AppMark app="id" size={26} />
           ID
         </span>
         <NavLink to="/account" aria-current={section === 'account' ? 'page' : undefined}>

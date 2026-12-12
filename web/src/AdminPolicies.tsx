@@ -49,7 +49,7 @@ export function Policies() {
   const save = async () => {
     setError(null);
     try {
-      setDraft(await api.send<Policy>('PUT', '/api/policy', p));
+      setDraft(await api.put<Policy>('/api/policy', p));
       setDraft(null);
       setDone(true);
       await qc.invalidateQueries({ queryKey: ['policy'] });

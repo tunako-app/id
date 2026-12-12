@@ -1,5 +1,4 @@
 import { ApiError, useApi } from '@tunako/react';
-import { useMemo } from 'react';
 
 /** The message of an error answer (`{ error }`), for a person to read. */
 export function messageOf(err: unknown): string {
@@ -24,26 +23,8 @@ export async function pub<T>(path: string, body?: unknown): Promise<T> {
   return parsed as T;
 }
 
-/** ID's own API with the signed-in person's token. */
-export function useIdApi() {
-  const api = useApi('id');
-  return useMemo(
-    () => ({
-      get: <T>(path: string) => api.get<T>(path),
-      async send<T = void>(method: string, path: string, body?: unknown): Promise<T> {
-        const res = await api.request(path, {
-          method,
-          body: body === undefined ? undefined : JSON.stringify(body),
-        });
-        const text = await res.text();
-        const parsed = text ? JSON.parse(text) : undefined;
-        if (!res.ok) throw new ApiError(res.status, parsed);
-        return parsed as T;
-      },
-    }),
-    [api],
-  );
-}
+/** ID's own API with the signed-in person's token (`get`, `post`, `put`, `patch`, `del` of the kit). */
+export const useIdApi = () => useApi('id');
 
 export interface User {
   id: string;

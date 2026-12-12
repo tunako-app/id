@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useConfig } from '@tunako/react';
+import { AppMark, useConfig } from '@tunako/react';
 import { type FormEvent, useState } from 'react';
 import { useUsers } from './AdminUsers';
 import { type AuditEvent, messageOf, useIdApi } from './api';
@@ -95,6 +95,7 @@ function PeopleSource() {
     <section className="id-section" aria-labelledby="s-pe">
       <div className="id-section__head">
         <div className="id-row">
+          <AppMark app="people" size={22} />
           <h2 className="id-h2" id="s-pe">
             People, source des comptes
           </h2>
@@ -104,7 +105,7 @@ function PeopleSource() {
         </div>
         {config.enabled.includes('people') ? (
           <a className="id-btn" href={config.apps.people}>
-            Ouvrir People
+            <AppMark app="people" size={16} /> Ouvrir People
           </a>
         ) : null}
       </div>
@@ -148,7 +149,7 @@ function ScimSection() {
     setError(null);
     try {
       const expiresAt = days ? new Date(Date.now() + Number(days) * 86400_000).toISOString() : null;
-      const made = await api.send<{ token: string }>('POST', '/api/scim/tokens', { name, expiresAt });
+      const made = await api.post<{ token: string }>('/api/scim/tokens', { name, expiresAt });
       setValue(made.token);
       setName('');
       await qc.invalidateQueries({ queryKey: ['scim'] });
@@ -203,7 +204,7 @@ function ScimSection() {
                     onClick={() =>
                       ask(`Révoquer « ${t.name} » ?`) &&
                       api
-                        .send('DELETE', `/api/scim/tokens/${t.id}`)
+                        .del(`/api/scim/tokens/${t.id}`)
                         .then(() => qc.invalidateQueries({ queryKey: ['scim'] }))
                     }
                   >
@@ -310,7 +311,7 @@ function EntraSection() {
   };
   const save = (enabled: boolean) =>
     run(() =>
-      api.send('PUT', '/api/entra/sync', {
+      api.put('/api/entra/sync', {
         enabled,
         tenantId: f.tenantId,
         clientId: f.clientId,
@@ -406,7 +407,7 @@ function EntraSection() {
               disabled={!connected}
               onClick={() =>
                 run(async () => {
-                  const r = await api.send<{ importId: string }>('POST', '/api/entra/sync/run', {
+                  const r = await api.post<{ importId: string }>('/api/entra/sync/run', {
                     dryRun: true,
                   });
                   setMessage(`Aperçu demandé à People (import ${r.importId}).`);
@@ -421,7 +422,7 @@ function EntraSection() {
               disabled={!connected}
               onClick={() =>
                 run(async () => {
-                  const r = await api.send<{ importId: string }>('POST', '/api/entra/sync/run', {});
+                  const r = await api.post<{ importId: string }>('/api/entra/sync/run', {});
                   setMessage(`Synchronisation lancée (import ${r.importId}).`);
                 })
               }
@@ -433,7 +434,7 @@ function EntraSection() {
               className="id-btn id-btn--danger"
               onClick={() =>
                 ask("Couper la synchronisation Entra pour de bon ? C'est irréversible.") &&
-                run(() => api.send('POST', '/api/entra/cutover'))
+                run(() => api.post('/api/entra/cutover'))
               }
             >
               Couper la synchronisation Entra
@@ -479,13 +480,13 @@ function ClientsSection() {
     setError(null);
     try {
       if (dialog === 'oidc') {
-        const c = await api.send<{ clientId: string; clientSecret?: string }>('POST', '/api/oidc/clients', {
+        const c = await api.post<{ clientId: string; clientSecret?: string }>('/api/oidc/clients', {
           name,
           redirectUris: uris.split(/[\s,]+/).filter(Boolean),
         });
         setSecret(`${c.clientId} : ${c.clientSecret ?? ''}`);
       } else {
-        await api.send('POST', '/api/saml/clients', { name, entityId, acsUrl: uris.trim() });
+        await api.post('/api/saml/clients', { name, entityId, acsUrl: uris.trim() });
         setDialog(null);
       }
       setName('');
@@ -561,7 +562,7 @@ function ClientsSection() {
                     className="id-btn id-btn--danger"
                     onClick={() =>
                       ask(`Retirer « ${c.name} » ?`) &&
-                      api.send('DELETE', `/api/oidc/clients/${c.clientId}`).then(() => qc.invalidateQueries())
+                      api.del(`/api/oidc/clients/${c.clientId}`).then(() => qc.invalidateQueries())
                     }
                   >
                     Retirer
@@ -584,7 +585,7 @@ function ClientsSection() {
                     className="id-btn id-btn--danger"
                     onClick={() =>
                       ask(`Retirer « ${c.name} » ?`) &&
-                      api.send('DELETE', `/api/saml/clients/${c.id}`).then(() => qc.invalidateQueries())
+                      api.del(`/api/saml/clients/${c.id}`).then(() => qc.invalidateQueries())
                     }
                   >
                     Retirer
@@ -691,7 +692,7 @@ function DomainsSection() {
                 <button
                   type="button"
                   className="id-btn"
-                  onClick={() => run(() => api.send('POST', `/api/domains/${d.id}/verify`))}
+                  onClick={() => run(() => api.post(`/api/domains/${d.id}/verify`))}
                 >
                   Vérifier
                 </button>
@@ -701,9 +702,7 @@ function DomainsSection() {
               <button
                 type="button"
                 className="id-btn id-btn--danger"
-                onClick={() =>
-                  ask(`Retirer ${d.name} ?`) && run(() => api.send('DELETE', `/api/domains/${d.id}`))
-                }
+                onClick={() => ask(`Retirer ${d.name} ?`) && run(() => api.del(`/api/domains/${d.id}`))}
               >
                 Retirer
               </button>
@@ -716,7 +715,7 @@ function DomainsSection() {
         onSubmit={(e) => {
           e.preventDefault();
           run(async () => {
-            await api.send('POST', '/api/domains', { name });
+            await api.post('/api/domains', { name });
             setName('');
           });
         }}

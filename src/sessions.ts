@@ -1,6 +1,7 @@
-import { Injectable } from '@nestjs/common';
-import { Db } from '@tunako/nest';
-import { iso, type Q, randomToken } from './common';
+import { Inject, Injectable } from '@nestjs/common';
+import { Db, Outbox, TUNAKO_CONFIG, type TunakoConfig } from '@tunako/nest';
+import type { PoolClient } from 'pg';
+import { iso, type Q, randomToken, userUrn } from './common';
 import { Settings } from './settings';
 
 export interface SessionInfo {
@@ -36,6 +37,8 @@ export class Sessions {
   constructor(
     private readonly db: Db,
     private readonly settings: Settings,
+    private readonly outbox: Outbox,
+    @Inject(TUNAKO_CONFIG) private readonly cfg: TunakoConfig,
   ) {}
 
   onRevoked(fn: (revoked: RevokedSession[]) => Promise<void>): void {
@@ -106,27 +109,53 @@ export class Sessions {
 
   /** Ends one session of a user. Returns false when there was no such live session. */
   async revokeOne(userId: string, id: string): Promise<boolean> {
-    return (await this.revoke('id = $2 AND user_id = $1', [userId, id])).length > 0;
+    return (await this.revoke('id = $2 AND user_id = $1', [userId, id], false)).length > 0;
   }
 
-  /** Ends every live session of a user, except one. */
+  /**
+   * Ends every live session of a user, except one. Without an exception the event says `sid: null`
+   * ("every session"); with one it names each ended session, because the kept one must stay valid.
+   */
   async revokeAll(userId: string, exceptId?: string): Promise<number> {
-    return (await this.revoke('user_id = $1 AND id IS DISTINCT FROM $2', [userId, exceptId ?? null])).length;
+    const where = 'user_id = $1 AND id IS DISTINCT FROM $2';
+    return (await this.revoke(where, [userId, exceptId ?? null], !exceptId)).length;
   }
 
   /** Ends the sessions the policy says are too old. */
   async revokeExpired(): Promise<number> {
     const hours = (await this.settings.policy()).sessionHours;
-    return (await this.revoke('created_at <= now() - make_interval(hours => $1::int)', [hours])).length;
+    return (await this.revoke('created_at <= now() - make_interval(hours => $1::int)', [hours], false))
+      .length;
   }
 
-  private async revoke(where: string, args: unknown[]): Promise<RevokedSession[]> {
-    const { rows } = await this.db.query<Row>(
-      `UPDATE sessions SET revoked_at = now() WHERE revoked_at IS NULL AND ${where} RETURNING *`,
-      args,
-    );
-    const revoked = rows.map((r) => ({ id: r.id, userId: r.user_id, oidcUid: r.oidc_uid }));
+  /**
+   * The update and its `id.session.revoked` events are one transaction. `revokedAt` is read from this
+   * process's clock, the one node-oidc-provider stamps `iat` with, not from PostgreSQL's: the guards
+   * compare the two, so they must come from the same clock.
+   */
+  private async revoke(where: string, args: unknown[], allAtOnce: boolean): Promise<RevokedSession[]> {
+    const at = new Date();
+    const revoked = await this.db.tx(async (c) => {
+      const { rows } = await c.query<Row>(
+        `UPDATE sessions SET revoked_at = $${args.length + 1} WHERE revoked_at IS NULL AND ${where} RETURNING *`,
+        [...args, at],
+      );
+      const ended = rows.map((r) => ({ id: r.id, userId: r.user_id, oidcUid: r.oidc_uid }));
+      await this.announce(c, ended, at, allAtOnce);
+      return ended;
+    });
     if (revoked.length > 0) for (const h of this.hooks) await h(revoked).catch(() => undefined);
     return revoked;
+  }
+
+  private async announce(c: PoolClient, ended: RevokedSession[], at: Date, allAtOnce: boolean) {
+    for (const userId of new Set(ended.map((r) => r.userId))) {
+      const urn = userUrn(this.cfg.org, userId);
+      const sids = allAtOnce ? [null] : ended.filter((r) => r.userId === userId).map((r) => r.id);
+      for (const sid of sids) {
+        const data = { userUrn: urn, userId, sid, revokedAt: at.toISOString(), refs: [] };
+        await this.outbox.add(c, 'app.tunako.id.session.revoked', urn, data, userId);
+      }
+    }
   }
 }
