@@ -3,10 +3,14 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { Db } from '@tunako/nest';
+import { Db, TUNAKO_CONFIG, type TunakoConfig } from '@tunako/nest';
 import { decodeJwt } from 'jose';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { mintDemoToken } from '../src/demo-token';
+import { ID_CONFIG, type IdConfig } from '../src/id-config';
+import { Keys } from '../src/keys';
 import { seedDemo } from '../src/seed';
+import { Sessions } from '../src/sessions';
 import { Teams } from '../src/teams';
 import { Users } from '../src/users';
 import { type Infra, startId, startInfra, type TestId } from './helpers';
@@ -64,5 +68,41 @@ describe('scripts/token.mjs', () => {
     expect(
       (await t.db.query("SELECT count(*) AS n FROM users WHERE id IN ('alice','bob','carol')")).rows[0].n,
     ).toBe('3');
+  });
+});
+
+describe('cli token', () => {
+  const deps = (seedDemo: boolean) => ({
+    users: t.app.get(Users),
+    sessions: t.app.get(Sessions),
+    keys: t.app.get(Keys),
+    id: { ...t.app.get<IdConfig>(ID_CONFIG), seedDemo },
+    cfg: t.app.get<TunakoConfig>(TUNAKO_CONFIG),
+  });
+
+  it('refuses unless ID_SEED_DEMO is on, and says why', async () => {
+    await expect(mintDemoToken(deps(false), 'alice')).rejects.toThrow(/ID_SEED_DEMO=1/);
+  });
+
+  it('mints a token the apps accept, with a live session behind its sid', async () => {
+    const token = await mintDemoToken(deps(true), 'bob');
+    expect(decodeJwt(token)).toMatchObject({
+      sub: 'bob',
+      name: 'Bob Durand',
+      org: 'acme',
+      role: 'member',
+      aud: 'urn:tunako:api',
+      iss: t.url,
+    });
+    const me = await t.get<{ id: string }>(token, '/api/me');
+    expect(me.body.id).toBe('bob');
+    const sid = decodeJwt(token).sid as string;
+    expect(
+      (await t.db.query('SELECT 1 FROM sessions WHERE id = $1 AND revoked_at IS NULL', [sid])).rowCount,
+    ).toBe(1);
+  });
+
+  it('refuses an unknown account', async () => {
+    await expect(mintDemoToken(deps(true), 'nobody')).rejects.toThrow();
   });
 });
