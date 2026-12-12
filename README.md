@@ -45,6 +45,8 @@ npm start                                                                       
 
 `npm run dev:web` serves the SPA on :5173 against the running server. `npm run enrol -- <user>` is `node dist/cli.js enrol <user>`: it prints a one-hour link to create a passkey (an invitation or a recovery), because ID sends no mail itself.
 
+`node dist/cli.js token <user>` prints an access token for an active account, signed by ID like a real one (same issuer, key, audience and claims, plus a real `sid`). It skips every sign-in factor, so it refuses to run unless `ID_SEED_DEMO=1`; it is meant for demo data and scripts, and whoever can run it already controls the database and the keys. `platform/e2e`'s `npm run demo` uses it.
+
 A token for a demo user, through the real code + PKCE flow (password and TOTP, demo only; the seed generates them and writes them to the gitignored `.demo-credentials.json`, or set `DEMO_PASSWORD` and `DEMO_TOTP_SECRET`):
 
 ```sh
