@@ -363,10 +363,25 @@ h2.id-h2 {
 }
 
 /* ---- application shell -------------------------------------------------------------------- */
+/* The frame is the window: the Tunako bar, the sections bar and the side menu stay put, only the content scrolls
+   (a phone keeps the document scroll, its tab bar is fixed to the window). `dvh` is the visible height, which `vh`
+   is not on a browser whose toolbar comes and goes. */
 .id-shell {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+}
+@media (min-width: 640px) {
+  .id-shell {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    /* A visually hidden label placed against the document would escape this overflow and scroll it again. */
+    position: relative;
+  }
+  .id-sections {
+    flex: none;
+  }
 }
 .id-sections {
   display: flex;
@@ -444,6 +459,28 @@ h2.id-h2 {
   flex-direction: column;
   gap: 24px;
   max-width: 1200px;
+}
+@media (min-width: 640px) {
+  /* The body is the row under the headers; the menu and the content each own their scroll (`min-height: 0` lets a
+     flex item shrink below its content, which is what makes it scroll). The content stays 1200px wide at most, but
+     through its right padding, so that its scrollbar is the window's. */
+  .id-body {
+    min-height: 0;
+  }
+  .id-side {
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .id-main {
+    min-height: 0;
+    max-width: none;
+    overflow-y: auto;
+    padding-right: max(32px, calc(100vw - 1408px));
+  }
+  /* A column that scrolls must not squeeze its children to make them fit. */
+  .id-main > * {
+    flex-shrink: 0;
+  }
 }
 .id-head {
   display: flex;
